@@ -1,0 +1,57 @@
+{
+  // House standard for repository documentation.
+  // Run: npx markdownlint-cli2 "**/*.md" "#node_modules" "#vendor"
+  "config": {
+    "default": true,
+
+    // Line length: not enforced. Tables and long URLs make a hard limit
+    // counterproductive; wrap by hand around 80 where it helps the diff.
+    "MD013": false,
+
+    // Duplicate headings are fine in different sections
+    // (e.g. "### Requirements" under two installation methods).
+    "MD024": { "siblings_only": true },
+
+    // Inline HTML is required for centred header blocks and sized images.
+    "MD033": {
+      "allowed_elements": [
+        "div", "p", "img", "a", "br", "sup", "picture", "source", "details", "summary"
+      ]
+    },
+
+    // First line must be a heading — relaxed, because app READMEs open with a
+    // centred <div> containing the H1. "Exactly one H1 exists" is enforced by
+    // the skill's review step instead, which can see inside the block.
+    "MD041": false,
+
+    // Ordered lists repeat "1." so items reorder without renumbering.
+    "MD029": { "style": "one" },
+
+    // Unordered lists use dashes.
+    "MD004": { "style": "dash" },
+
+    // Code blocks declare a language.
+    "MD040": true,
+
+    // Bold text is not a heading.
+    "MD036": true,
+
+    // Consistent table pipe style.
+    "MD055": { "style": "leading_and_trailing" },
+    "MD056": true,
+
+    // Table column alignment: not enforced. MD060 wants every pipe to line up
+    // with the header, which means re-padding every row whenever one cell
+    // changes width. That is the same fight as MD013 above, and it loses for
+    // the same reason: it makes diffs worse to make the source prettier, and
+    // readers never see the source.
+    "MD060": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": [
+    "node_modules/**",
+    "vendor/**",
+    "CHANGELOG.md",
+    ".github/**"
+  ]
+}
