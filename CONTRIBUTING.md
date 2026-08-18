@@ -1,0 +1,44 @@
+# Contributing
+
+## Getting set up
+
+There is nothing to build. The skill is Markdown, and the only tooling is the
+linter it ships:
+
+```bash
+npx markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" --config assets/.markdownlint-cli2.jsonc
+```
+
+Run it before opening a pull request. The repository is linted by its own house
+config, and a change that breaks it will be caught.
+
+## Changing a rule
+
+Rules in this skill are behavioural guidance for an agent, so they are changed
+the way test-covered code is changed, not the way prose is edited:
+
+1. Add or pick an eval case under `evals/` that exercises the behaviour.
+1. Run it without your change and record what actually happens.
+1. Make the change.
+1. Run it again and show that the behaviour moved.
+
+A rule that has never been observed failing is a rule nobody can tell is
+working. "It reads better" is not a reason to add one.
+
+## What has to stay consistent
+
+Three things are cross-referenced in several files at once, and changing one
+copy is the most common way to break this repository:
+
+- The **section vocabulary** in `SKILL.md` is a closed set. Adding or
+  repurposing a glyph means updating every template in `assets/templates/`.
+- The **skeleton** in `references/readme.md` fixes section order. Templates must
+  match it, including which sections count as the archetype-specific middle.
+- `repo-docs.skill` is a packaged copy of the sources. Rebuild it in the same
+  commit that changes them.
+
+## Commit messages
+
+Conventional commits: `<type>: <description>`, where type is one of `feat`,
+`fix`, `refactor`, `docs`, `test`, `chore`. Describe the change, not what
+prompted it.
