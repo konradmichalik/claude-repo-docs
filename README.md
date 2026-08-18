@@ -48,11 +48,6 @@ Or copy the files yourself:
 cp -R SKILL.md references assets ~/.claude/skills/repo-docs/
 ```
 
-### Package
-
-`repo-docs.skill` is a zip archive of the same content, for installation
-wherever a packaged skill is accepted.
-
 ## 🚀 Quick start
 
 Ask for documentation work in any repository and the skill triggers on its own:

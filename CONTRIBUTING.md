@@ -27,15 +27,13 @@ working. "It reads better" is not a reason to add one.
 
 ## What has to stay consistent
 
-Three things are cross-referenced in several files at once, and changing one
+Two things are cross-referenced in several files at once, and changing one
 copy is the most common way to break this repository:
 
 - The **section vocabulary** in `SKILL.md` is a closed set. Adding or
   repurposing a glyph means updating every template in `assets/templates/`.
 - The **skeleton** in `references/readme.md` fixes section order. Templates must
   match it, including which sections count as the archetype-specific middle.
-- `repo-docs.skill` is a packaged copy of the sources. Rebuild it in the same
-  commit that changes them.
 
 ## Commit messages
 
