@@ -1,17 +1,5 @@
 # Code examples
 
-Table of contents:
-
-- [Where examples are mandatory](#where-examples-are-mandatory)
-- [Anatomy of a good example](#anatomy-of-a-good-example)
-- [Progressive disclosure: minimal visible, full collapsed](#progressive-disclosure-minimal-visible-full-collapsed)
-- [When to use an accordion](#when-to-use-an-accordion)
-- [When never to use one](#when-never-to-use-one)
-- [Accordion syntax and its traps](#accordion-syntax-and-its-traps)
-- [Multi-format variants](#multi-format-variants)
-- [Many options of the same shape](#many-options-of-the-same-shape)
-- [Executable examples](#executable-examples)
-
 ## Where examples are mandatory
 
 An example answers in three lines what a paragraph answers in ten, and it

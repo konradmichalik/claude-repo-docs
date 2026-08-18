@@ -1,15 +1,5 @@
 # The `docs/` folder
 
-Table of contents:
-
-- [When to split](#when-to-split)
-- [How to split](#how-to-split)
-- [Naming](#naming)
-- [Page structure](#page-structure)
-- [Attribute vocabulary for reference pages](#attribute-vocabulary-for-reference-pages)
-- [Tier C: rendered site](#tier-c-rendered-site)
-- [Packaging](#packaging)
-
 ## When to split
 
 The six Tier B signals live in `SKILL.md`, Step 1, because the decision is made

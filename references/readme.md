@@ -1,14 +1,5 @@
 # README structure
 
-Table of contents:
-
-- [The skeleton](#the-skeleton)
-- [Header block](#header-block)
-- [The "why" paragraph](#the-why-paragraph)
-- [Per archetype](#per-archetype)
-- [Section rules](#section-rules)
-- [What does not belong in a README](#what-does-not-belong-in-a-readme)
-
 ## The skeleton
 
 ```text
