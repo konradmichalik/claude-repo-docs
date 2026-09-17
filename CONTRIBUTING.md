@@ -35,6 +35,19 @@ copy is the most common way to break this repository:
 - The **skeleton** in `references/readme.md` fixes section order. Templates must
   match it, including which sections count as the archetype-specific middle.
 
+## The skill's name
+
+`repo-docs` is the install-path identifier (`~/.claude/skills/repo-docs/`) and it
+appears in `install.sh`, the README and the eval suite. It stays as it is, both
+distinct from the repository name `agent-skill-repo-docs` and free of any
+personal prefix: this skill is published standalone, so a namespace marker from
+one person's toolkit would say nothing to anyone installing it.
+
+That also settles the overlap question. A toolkit that already has its own
+README skill should drop it rather than run both, because two closed section
+vocabularies in one session mean whichever triggers first wins, and the house
+standard stops being one standard.
+
 ## Commit messages
 
 Conventional commits: `<type>: <description>`, where type is one of `feat`,
