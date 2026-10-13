@@ -4,7 +4,7 @@ description: "Use when writing, restructuring, reviewing or auditing repository 
 license: GPL-3.0-or-later
 metadata:
   author: Konrad Michalik
-  version: "0.3.0"
+  version: "0.4.0"
   compatibility: "Works on any repository. Some freshness checks need the project manifest (composer.json, package.json, Package.swift, Cargo.toml). Optional tooling: markdownlint-cli2, lychee."
 ---
 
@@ -187,6 +187,9 @@ Read `references/docs-folder.md`. The essentials:
   `url-generation.md`. These become URLs at Tier C; SCREAMING-CASE would have to
   be rewritten later. Reserve uppercase for root conventions (`README`,
   `LICENSE`, `CONTRIBUTING`, `CHANGELOG`, `AGENTS.md`).
+- **One type per page**: concept, task or reference, never mixed. Run the
+  coverage check (every feature and every recurring task has a home) from
+  `references/docs-folder.md`.
 - **One page per concern**, H1 naming the artifact rather than the category:
   ``# Console command `bump-version` ``, not `# CLI`.
 - **Options as a flat H2 level** — ``## `--dry-run` `` — so each is linkable and
@@ -221,6 +224,10 @@ says what is inside — "Click to expand" trains readers to stop clicking.
 Run `references/freshness.md`. Every claim in the documentation that restates
 something the code decides gets checked against the code — version matrices,
 command names, configuration keys, badge targets, install commands, links.
+
+Then reverse-outline the result: list the headings of each page, as a reader
+would scan them, and ask whether the order carries someone from "what is this"
+to "it works" without gaps or jumps back. Reorder before polishing sentences.
 
 Then apply the reader test: hand the README alone to a fresh agent with no
 repository access and have it attempt installation and first use. Whatever it
