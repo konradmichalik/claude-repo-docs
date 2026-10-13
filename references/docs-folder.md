@@ -28,6 +28,43 @@ Bad boundaries: `advanced.md` (advanced for whom?), `misc.md`, `notes.md`,
 `part-2.md`. If a page cannot be named after the question it answers, the split
 is wrong.
 
+## Page types
+
+Every page is exactly one of three types (topic-based writing, as in DITA). The
+type decides what the page contains and what it leaves out.
+
+| Type | Answers | Typical pages |
+| --- | --- | --- |
+| Concept | What is this and why does it work this way? | `how-it-works.md`, the introduction to a feature |
+| Task | How do I get this done? Numbered steps, one outcome | `usage.md`, `migration.md`, one section per recurring job |
+| Reference | What exactly is the value, flag or signature? Complete, scannable, no narrative | `configuration.md`, `cli.md`, `extending.md` (API part) |
+
+- **Do not mix types on one page.** A reference page with a tutorial in the
+  middle is read as far as the tutorial.
+- **Link the types to each other.** A concept page links to the task that applies
+  it and the reference that lists the details. This is the lateral cross-linking
+  below, with a direction.
+- **Start with a concept page.** Why the package exists, who the documentation is
+  for, and what the other pages contain. In a README this is the unlabelled
+  prose between the H1 and the first H2. Under `docs/` it is the first page the
+  index links to.
+- **Split by audience only where audiences differ.** For a TYPO3 extension that
+  usually means Developer, Integrator and Editor. A reader finds their part
+  without scanning the others. A single-audience package does not need it.
+
+## Coverage check
+
+Splitting by page type makes gaps visible. Check both lists:
+
+- **Features:** every feature has a concept entry, and where it takes
+  configuration, a reference entry.
+- **Tasks:** list what a user has to do with the package (install, configure,
+  upgrade, debug, extend). Each task has steps somewhere. The more often a task
+  recurs, the less acceptable a missing page is. Start the list rough, it grows
+  as questions arrive.
+
+A feature without a task, or a task without a reference, is a finding.
+
 ## Naming
 
 Lowercase kebab-case: `how-it-works.md`, `url-generation.md`, `rate-limiting.md`.
