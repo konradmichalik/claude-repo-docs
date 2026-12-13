@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Check a repository against the repo-docs house standard.
+
+Structural rules are errors, judgement calls are warnings. The same script runs
+inside the skill and in CI, so there is one source for every rule it checks.
+
+Usage:
+    check-docs [PATH] [--warn-only] [--strict-coverage] [--format text|github]
+
+Exit codes: 0 no errors (or --warn-only), 1 errors found, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import unquote
+
+CHAPTERS = ["usage", "configuration", "reference", "extending", "migration", "background"]
+SPECIAL_DIRS = {"development", "images", ".concepts", ".vitepress", "public", "node_modules"}
+CONCEPTS = ".concepts"
+
+PAGE_MAX_LINES = 150
+README_MAX_LINES = 100
+
+CONTRIBUTING_ORDER = [
+    "requirements",
+    "preparation",
+    "run linters",
+    "run static code analysis",
+    "run migrations",
+    "run tests",
+    "typo3 setup",
+]
+CONTRIBUTING_LAST = "submit a pull request"
+
+KEBAB = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+LINK = re.compile(r"(?<!!)\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+.*)?$")
+HTML_ANCHOR = re.compile(r"<a\s+[^>]*(?:id|name)=\"([^\"]+)\"", re.I)
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+
+
+@dataclass
+class Finding:
+    level: str
+    path: str
+    line: int
+    message: str
+
+
+class Checker:
+    def __init__(self, root: Path, strict_coverage: bool) -> None:
+        self.root = root
+        self.docs = root / "docs"
+        self.strict_coverage = strict_coverage
+        self.findings: list[Finding] = []
+        self._headings: dict[Path, list[str]] = {}
+
+    # -- reporting --------------------------------------------------------
+
+    def error(self, path: Path, message: str, line: int = 1) -> None:
+        self.findings.append(Finding("error", self.rel(path), line, message))
+
+    def warn(self, path: Path, message: str, line: int = 1) -> None:
+        self.findings.append(Finding("warning", self.rel(path), line, message))
+
+    def rel(self, path: Path) -> str:
+        try:
+            return str(path.relative_to(self.root))
+        except ValueError:
+            return str(path)
+
+    # -- markdown helpers -------------------------------------------------
+
+    @staticmethod
+    def read(path: Path) -> list[str]:
+        return path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+    @staticmethod
+    def prose_lines(lines: list[str]):
+        """Yield (number, line) outside fenced code blocks."""
+        fence = None
+        for number, line in enumerate(lines, 1):
+            match = FENCE.match(line)
+            if match:
+                marker = match.group(1)[0]
+                if fence is None:
+                    fence = marker
+                elif fence == marker:
+                    fence = None
+                continue
+            if fence is None:
+                yield number, line
+
+    @staticmethod
+    def slug(text: str) -> str:
+        text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+        text = re.sub(r"<[^>]+>", "", text)
+        text = text.replace("`", "").lower()
+        kept = []
+        for char in text:
+            if char in " -_":
+                kept.append("-" if char == " " else char)
+            elif unicodedata.category(char)[0] in "LN":
+                kept.append(char)
+        return "".join(kept)
+
+    def headings(self, path: Path) -> list[str]:
+        if path not in self._headings:
+            seen: dict[str, int] = {}
+            slugs = []
+            lines = self.read(path)
+            for _, line in self.prose_lines(lines):
+                match = HEADING.match(line)
+                if match:
+                    text = match.group(2)
+                    custom = re.search(r"\{#([^}]+)\}\s*$", text)
+                    if custom:
+                        slugs.append(custom.group(1))
+                        text = text[: custom.start()].rstrip()
+                    base = self.slug(text)
+                    count = seen.get(base, 0)
+                    seen[base] = count + 1
+                    slugs.append(base if count == 0 else f"{base}-{count}")
+                    vitepress = re.sub(r"[^\w]+", "-", re.sub(r"`", "", text).lower()).strip("-")
+                    slugs.append(f"_{vitepress}" if vitepress[:1].isdigit() else vitepress)
+                for anchor in HTML_ANCHOR.findall(line):
+                    slugs.append(anchor)
+            self._headings[path] = slugs
+        return self._headings[path]
+
+    def heading_texts(self, path: Path) -> list[str]:
+        return [
+            match.group(2)
+            for _, line in self.prose_lines(self.read(path))
+            if (match := HEADING.match(line))
+        ]
+
+    @staticmethod
+    def links(lines: list[str]):
+        for number, line in Checker.prose_lines(lines):
+            stripped = re.sub(r"`[^`]*`", "", line)
+            for target in LINK.findall(stripped):
+                yield number, target, False
+            for target in IMAGE.findall(stripped):
+                yield number, target, True
+            ref = REF_DEF.match(stripped)
+            if ref:
+                yield number, ref.group(1), False
+
+    @staticmethod
+    def counted_lines(lines: list[str]) -> int:
+        """Lines outside <details> blocks."""
+        count, depth = 0, 0
+        for line in lines:
+            if "<details" in line:
+                depth += 1
+            if depth == 0:
+                count += 1
+            if "</details>" in line:
+                depth = max(0, depth - 1)
+        return count
+
+    # -- file sets --------------------------------------------------------
+
+    def user_pages(self) -> list[Path]:
+        if not self.docs.is_dir():
+            return []
+        pages = []
+        for path in sorted(self.docs.rglob("*.md")):
+            parts = path.relative_to(self.docs).parts
+            if parts[0] in SPECIAL_DIRS:
+                continue
+            pages.append(path)
+        return pages
+
+    def development_pages(self) -> list[Path]:
+        directory = self.docs / "development"
+        return sorted(directory.rglob("*.md")) if directory.is_dir() else []
+
+    def linted_files(self) -> list[Path]:
+        files = [p for p in (self.root / "README.md", self.root / "CONTRIBUTING.md") if p.is_file()]
+        return files + self.user_pages() + self.development_pages()
+
+    # -- checks -----------------------------------------------------------
+
+    def run(self) -> None:
+        self.check_layout()
+        self.check_names()
+        self.check_index()
+        self.check_breadcrumbs()
+        self.check_links()
+        self.check_export_ignore()
+        self.check_lengths()
+        self.check_contributing()
+        self.check_coverage()
+
+    def check_layout(self) -> None:
+        legacy = self.root / "Documentation"
+        if legacy.is_dir() and not any((legacy / n).is_file() for n in ("Index.rst", "Index.md")):
+            self.warn(legacy, "Documentation/ is not a docs.typo3.org manual (no Index.rst or Index.md) and renders nowhere; move it to docs/")
+        if not self.docs.is_dir():
+            return
+        allowed_files = {"README.md"} | {f"{c}.md" for c in CHAPTERS}
+        for entry in sorted(self.docs.iterdir()):
+            name = entry.name
+            if entry.is_dir():
+                if name in SPECIAL_DIRS:
+                    continue
+                if name not in CHAPTERS:
+                    self.error(entry, f"directory '{name}' is not a catalog chapter ({', '.join(CHAPTERS)})")
+                elif not (self.docs / f"{name}.md").is_file():
+                    self.error(entry, f"chapter directory '{name}/' needs docs/{name}.md as its overview")
+            elif entry.suffix == ".md" and name not in allowed_files:
+                self.error(entry, f"'{name}' is not a catalog chapter; move its content into one of: {', '.join(CHAPTERS)}")
+        for chapter in CHAPTERS:
+            nested = self.docs / chapter
+            if nested.is_dir():
+                for sub in nested.iterdir():
+                    if sub.is_dir() and sub.name != "images":
+                        self.error(sub, "chapters nest at most two levels deep")
+
+    def check_names(self) -> None:
+        for path in self.user_pages() + self.development_pages():
+            if path.name != "README.md" and not KEBAB.match(path.name):
+                self.error(path, f"file name '{path.name}' is not lowercase kebab-case")
+
+    def check_index(self) -> None:
+        pages = self.user_pages()
+        if not pages:
+            return
+        index = self.docs / "README.md"
+        if not index.is_file():
+            self.error(self.docs, "docs/ has pages but no docs/README.md index")
+            return
+        linked = self.link_targets(index)
+        for chapter in CHAPTERS:
+            page = self.docs / f"{chapter}.md"
+            if page.is_file() and page.resolve() not in linked:
+                self.error(page, "chapter is not listed in docs/README.md")
+            directory = self.docs / chapter
+            if directory.is_dir() and page.is_file():
+                listed = self.link_targets(page)
+                for sub in sorted(directory.glob("*.md")):
+                    if sub.resolve() not in listed:
+                        self.error(sub, f"subpage is not listed in docs/{chapter}.md")
+        contributing = self.root / "CONTRIBUTING.md"
+        dev_pages = self.development_pages()
+        if dev_pages:
+            listed = self.link_targets(contributing) if contributing.is_file() else set()
+            for page in dev_pages:
+                if page.resolve() not in listed:
+                    self.error(page, "development page is not listed in CONTRIBUTING.md")
+
+    def resolve(self, source: Path, file_part: str) -> Path:
+        """Resolve a link target the way GitHub, or VitePress for a site, would."""
+        site = (self.docs / ".vitepress").is_dir()
+        if file_part.startswith("/"):
+            base = self.docs if site else self.root
+            candidate = (base / file_part.lstrip("/")).resolve()
+        else:
+            candidate = (source.parent / file_part).resolve()
+        if candidate.exists() or not site:
+            return candidate
+        for option in (
+            (self.docs / "public" / file_part.lstrip("/")).resolve() if file_part.startswith("/") else candidate,
+            candidate.with_name(candidate.name + ".md"),
+            candidate / "index.md",
+            candidate / "README.md",
+        ):
+            if option.exists():
+                return option.resolve()
+        return candidate
+
+    def link_targets(self, path: Path) -> set[Path]:
+        targets = set()
+        for _, target, _ in self.links(self.read(path)):
+            if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+                continue
+            file_part = unquote(target.split("#", 1)[0])
+            if file_part:
+                targets.add(self.resolve(path, file_part))
+        return targets
+
+    def check_breadcrumbs(self) -> None:
+        expectations = []
+        for chapter in CHAPTERS:
+            directory = self.docs / chapter
+            if directory.is_dir():
+                for page in directory.glob("*.md"):
+                    expectations.append((page, self.docs / f"{chapter}.md"))
+        for page in self.development_pages():
+            expectations.append((page, self.root / "CONTRIBUTING.md"))
+        for page, parent in expectations:
+            first = next((line for line in self.read(page) if line.strip()), "")
+            if first.startswith("<!--"):
+                first = ""
+            targets = {
+                self.resolve(page, unquote(t.split("#", 1)[0]))
+                for t in LINK.findall(first)
+                if not re.match(r"^[a-z][a-z0-9+.-]*:", t)
+            }
+            if parent.resolve() not in targets:
+                self.error(page, f"line 1 needs a breadcrumb linking {self.rel(parent)}")
+
+    def check_links(self) -> None:
+        concepts = (self.docs / CONCEPTS).resolve()
+        for path in self.linted_files():
+            for number, target, _ in self.links(self.read(path)):
+                if re.match(r"^[a-z][a-z0-9+.-]*:", target):
+                    continue
+                file_part, _, anchor = target.partition("#")
+                file_part = unquote(file_part)
+                destination = self.resolve(path, file_part) if file_part else path.resolve()
+                if CONCEPTS in Path(file_part).parts or str(destination).startswith(str(concepts) + "/") or destination == concepts:
+                    self.error(path, f"link into docs/.concepts/ ({target}); concepts are never linked", number)
+                    continue
+                if not destination.exists():
+                    self.error(path, f"broken link: {target}", number)
+                    continue
+                if anchor and destination.is_file() and destination.suffix == ".md":
+                    if unquote(anchor).lower() not in {s.lower() for s in self.headings(destination)}:
+                        self.error(path, f"broken anchor: {target}", number)
+
+    def check_export_ignore(self) -> None:
+        if not self.docs.is_dir():
+            return
+        attributes = self.root / ".gitattributes"
+        text = attributes.read_text(encoding="utf-8") if attributes.is_file() else ""
+        if not re.search(r"^/?docs/?\s+.*export-ignore", text, re.M):
+            self.error(attributes if attributes.is_file() else self.root, "'/docs export-ignore' missing in .gitattributes; docs/ and its concepts would ship with the package")
+
+    def check_lengths(self) -> None:
+        readme = self.root / "README.md"
+        if readme.is_file():
+            count = self.counted_lines(self.read(readme))
+            if count > README_MAX_LINES:
+                self.warn(readme, f"README has {count} lines (accordions not counted); aim for {README_MAX_LINES} and move detail into docs/")
+        for page in self.user_pages() + self.development_pages():
+            if page.name == "README.md":
+                continue
+            count = self.counted_lines(self.read(page))
+            if count > PAGE_MAX_LINES:
+                self.warn(page, f"page has {count} lines (accordions not counted); past {PAGE_MAX_LINES}, give the chapter subpages")
+
+    def check_contributing(self) -> None:
+        path = self.root / "CONTRIBUTING.md"
+        if not (self.root / "composer.json").is_file():
+            return  # the skeleton is defined for PHP packages and TYPO3 extensions
+        if not path.is_file():
+            self.warn(self.root, "CONTRIBUTING.md is missing")
+            return
+        lines = self.read(path)
+        h2 = [
+            (number, match.group(2).strip().lower())
+            for number, line in self.prose_lines(lines)
+            if (match := HEADING.match(line)) and len(match.group(1)) == 2
+        ]
+        names = [name for _, name in h2]
+        positions = [CONTRIBUTING_ORDER.index(n) for n in names if n in CONTRIBUTING_ORDER]
+        if positions != sorted(positions):
+            self.warn(path, "known H2s are out of the skeleton order: " + " → ".join(CONTRIBUTING_ORDER))
+        for required in ("requirements", "preparation"):
+            if required not in names:
+                self.warn(path, f"skeleton section '{required.title()}' is missing")
+        if not names or names[-1] != CONTRIBUTING_LAST:
+            self.warn(path, "the last H2 should be 'Submit a pull request'")
+
+    # -- coverage ---------------------------------------------------------
+
+    def documentation_text(self) -> tuple[str, str]:
+        """All usage-layer text, and all usage-layer heading text."""
+        files = [self.root / "README.md"] + self.user_pages()
+        text, heads = [], []
+        for path in files:
+            if path.is_file():
+                text.append(path.read_text(encoding="utf-8", errors="replace"))
+                heads.extend(self.heading_texts(path))
+        return "\n".join(text), "\n".join(heads)
+
+    def coverage(self, path: Path, message: str) -> None:
+        if self.strict_coverage:
+            self.error(path, message)
+        else:
+            self.warn(path, message)
+
+    def php_sources(self) -> list[Path]:
+        files = []
+        for base in ("Classes", "src"):
+            directory = self.root / base
+            if directory.is_dir():
+                files.extend(directory.rglob("*.php"))
+        return sorted(files)
+
+    def check_coverage(self) -> None:
+        text, heads = self.documentation_text()
+        if not text:
+            return
+        for base in ("Classes/Attribute", "src/Attribute"):
+            directory = self.root / base
+            if not directory.is_dir():
+                continue
+            for php in sorted(directory.rglob("*.php")):
+                source = php.read_text(encoding="utf-8", errors="replace")
+                if "#[Attribute" not in source and "#[\\Attribute" not in source:
+                    continue
+                if re.search(r"^\s*(abstract\s+class|interface|trait|enum)\b", source, re.M):
+                    continue
+                name = php.stem
+                if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", heads):
+                    self.coverage(php, f"attribute #[{name}] has no heading in the usage documentation")
+        commands: dict[str, Path] = {}
+        for php in self.php_sources():
+            source = php.read_text(encoding="utf-8", errors="replace")
+            for match in re.finditer(r"#\[AsCommand\(\s*(?:name:\s*)?['\"]([^'\"]+)['\"]", source):
+                commands.setdefault(match.group(1), php)
+        services = self.root / "Configuration" / "Services.yaml"
+        if services.is_file():
+            for match in re.finditer(r"command:\s*['\"]?([A-Za-z0-9:_-]+)", services.read_text(encoding="utf-8")):
+                commands.setdefault(match.group(1), services)
+        for name, origin in sorted(commands.items()):
+            if name not in heads:
+                self.coverage(origin, f"console command '{name}' has no heading in the usage documentation")
+        template = self.root / "ext_conf_template.txt"
+        if template.is_file():
+            for number, line in enumerate(self.read(template), 1):
+                match = re.match(r"^\s*([A-Za-z0-9_.]+)\s*=", line)
+                if not match:
+                    continue
+                key = match.group(1)
+                if key not in text and key.rsplit(".", 1)[-1] not in text:
+                    self.coverage(template, f"setting '{key}' is not mentioned in the usage documentation")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("path", nargs="?", default=".")
+    parser.add_argument("--warn-only", action="store_true", help="report errors but exit 0 (migration phase)")
+    parser.add_argument("--strict-coverage", action="store_true", help="treat missing attribute, command and setting entries as errors")
+    parser.add_argument("--format", choices=("text", "github"), default="text")
+    args = parser.parse_args()
+
+    root = Path(args.path).resolve()
+    if not root.is_dir():
+        print(f"not a directory: {root}", file=sys.stderr)
+        return 2
+
+    checker = Checker(root, args.strict_coverage)
+    checker.run()
+
+    findings = sorted(checker.findings, key=lambda f: (f.level != "error", f.path, f.line))
+    for finding in findings:
+        if args.format == "github":
+            kind = "error" if finding.level == "error" and not args.warn_only else "warning"
+            print(f"::{kind} file={finding.path},line={finding.line}::{finding.message}")
+        else:
+            print(f"{finding.level.upper():7} {finding.path}:{finding.line}  {finding.message}")
+
+    errors = sum(1 for f in findings if f.level == "error")
+    warnings = len(findings) - errors
+    print(f"\n{errors} error(s), {warnings} warning(s)", file=sys.stderr)
+    return 1 if errors and not args.warn_only else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
