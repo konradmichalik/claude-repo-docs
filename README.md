@@ -3,33 +3,34 @@
 A Claude Code skill that encodes one house standard for repository
 documentation, so that a set of repositories reads as if one person wrote them.
 
-Documentation guidance in the wild is either a style guide with no structure
-("be clear, be concise") or a template with no reasoning, and neither survives
-contact with an agent that has to decide where a reference table goes. This
-skill makes both decisions mechanical: an archetype and a tier are derived from
-files that already exist in the repository, and the section vocabulary is a
-closed set rather than a matter of taste. The part that is not mechanical, the
-question of whether the documentation is still true, gets its own verification
-pass ordered by what a wrong answer costs the reader.
+Style guides say "be clear", templates give a shape without reasons, and neither
+tells an agent where a console command reference goes or when a page should
+split. This skill makes those decisions mechanical: three layers with one entry
+point each, seven chapters with fixed names, tiers derived from size, fixed
+patterns for commands, attributes, configuration and migrations, and a checker
+that the skill and CI share.
 
 ## ✨ Features
 
-- **Mechanical classification**: archetype comes from the manifest, tier comes
-  from six structural signals, neither is a judgement call
-- **Closed section vocabulary**: a fixed emoji-to-section mapping, so the same
-  concept carries the same glyph in every repository
-- **Freshness verification**: ten checks comparing documentation claims against
-  their source of truth in the code, ordered by reader cost
-- **Review mode**: audits report findings and change nothing, so a review stays
-  a review
-- **Templates per archetype**: TYPO3 extension, PHP library, CLI tool, macOS
-  app, plus a `docs/` page
+- **Three layers**: usage (README, `docs/`), development (`CONTRIBUTING.md`) and
+  maintainer concepts (`docs/.concepts/`), never linked into each other
+- **Fixed chapter catalog**: `usage`, `configuration`, `reference`, `extending`,
+  `migration`, `background`, growing from one file to subpages without breaking
+  links
+- **Page patterns**: Quick start, task, configuration option, console command
+  with output in an accordion, attribute reference, migration before and after
+- **Five modes**: Write, Review (changes nothing), Migrate (mapping first),
+  Sync (which pages a diff makes wrong), Concept (start and close a concept)
+- **`scripts/check-docs`**: structure, internal links and anchors, breadcrumbs,
+  concept links, `export-ignore`, lengths, `CONTRIBUTING.md` order, and coverage
+  of attributes, commands and settings, as text or GitHub annotations
 
 ## 🔥 Installation
 
 ### Requirements
 
 - Claude Code
+- Python 3.9 or higher for `scripts/check-docs`
 
 ### Script
 
@@ -37,15 +38,7 @@ pass ordered by what a wrong answer costs the reader.
 git clone git@github.com:konradmichalik/claude-repo-docs.git
 cd claude-repo-docs
 ./install.sh        # installs to ~/.claude/skills/repo-docs/
-./install.sh -f     # force overwrite an existing installation
-```
-
-### Manual
-
-Or copy the files yourself:
-
-```bash
-cp -R SKILL.md references assets ~/.claude/skills/repo-docs/
+./install.sh -f     # replace an existing installation
 ```
 
 ## 🚀 Quick start
@@ -57,19 +50,35 @@ Have a look at the docs in this repository, is everything still up to date?
 ```
 
 You get a findings table with file and line references, ordered by what each
-problem costs a reader, followed by a fix list. Nothing is rewritten until you
-say so.
+problem costs a reader, and a fix list. Nothing is changed until you say so.
+
+The checker also runs on its own:
+
+```bash
+~/.claude/skills/repo-docs/scripts/check-docs path/to/repository --warn-only
+```
+
+<details>
+<summary>Example output for a repository before migration</summary>
+
+```text
+ERROR   .gitattributes:1  '/docs export-ignore' missing in .gitattributes; docs/ and its concepts would ship with the package
+ERROR   docs/cli-commands.md:1  'cli-commands.md' is not a catalog chapter; move its content into one of: usage, configuration, reference, extending, migration, background
+WARNING Configuration/Services.yaml:1  console command 'file-sync:fetch' has no heading in the usage documentation
+
+2 error(s), 1 warning(s)
+```
+
+</details>
 
 ## 📖 How it works
 
-Step 1 classifies the repository twice: **archetype** decides which template and
-which installation instructions apply, **tier** decides whether content lives in
-the README alone, in `README` plus `docs/`, or in a rendered site. Every later
-step reads those two answers rather than asking again.
-
-`SKILL.md` holds the workflow and the vocabulary. The five files in
-`references/` hold the exhaustive rules and are read on demand, so a task that
-only needs the glyph table does not load the accordion rules.
+`SKILL.md` holds the model on one screen: layers, catalog, tiers, modes and the
+README vocabulary. The files in `references/` hold the detail for each step and
+mode and are read on demand. `assets/templates/` has starting points for
+READMEs, every page pattern, `CONTRIBUTING.md`, concepts and the pull request
+template. `assets/ci/docs.yml` is the reusable workflow that runs the checker
+and markdownlint in CI.
 
 ## 🧑‍💻 Contributing
 

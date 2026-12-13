@@ -1,0 +1,69 @@
+# Reusable workflow for konradmichalik/reusable-github-actions:
+#   .github/workflows/docs.yml
+# It takes scripts/check-docs and the markdownlint config straight from
+# konradmichalik/claude-docs-skills, so the skill and CI share one copy.
+#
+# Caller, in each package (.github/workflows/docs.yml):
+#
+#   on:
+#     pull_request:
+#       paths: ['**.md', 'docs/**', '.gitattributes']
+#   jobs:
+#     docs:
+#       uses: konradmichalik/reusable-github-actions/.github/workflows/docs.yml@<sha> # <tag>
+#       with:
+#         warn-only: true    # until the repository is migrated
+
+name: Documentation
+
+on:
+  workflow_call:
+    inputs:
+      warn-only:
+        description: Report errors as warnings (migration phase)
+        type: boolean
+        default: true
+      strict-coverage:
+        description: Treat undocumented attributes, commands and settings as errors
+        type: boolean
+        default: false
+      tooling-ref:
+        description: Ref of claude-docs-skills to take check-docs and the lint config from; pin a tag or SHA
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: konradmichalik/claude-docs-skills
+          ref: ${{ inputs.tooling-ref }}
+          path: .docs-tooling
+          sparse-checkout: |
+            scripts
+            assets/.markdownlint-cli2.jsonc
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Structure, links, coverage
+        run: |
+          args="--format github"
+          if [ "${{ inputs.warn-only }}" = "true" ]; then args="$args --warn-only"; fi
+          if [ "${{ inputs.strict-coverage }}" = "true" ]; then args="$args --strict-coverage"; fi
+          python3 .docs-tooling/scripts/check-docs . $args
+
+      - name: Markdown lint
+        run: |
+          npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" "#.docs-tooling" \
+            --config .docs-tooling/assets/.markdownlint-cli2.jsonc
+        continue-on-error: ${{ inputs.warn-only }}
