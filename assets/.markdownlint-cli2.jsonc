@@ -52,6 +52,9 @@
     "node_modules/**",
     "vendor/**",
     "CHANGELOG.md",
-    ".github/**"
+    ".github/**",
+    // Licence and code of conduct are third-party texts, kept verbatim.
+    "LICENSE.md",
+    "CODE_OF_CONDUCT.md"
   ]
 }
