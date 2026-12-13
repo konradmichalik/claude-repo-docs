@@ -2,18 +2,20 @@
 
 ## Project overview
 
-This repository is the source of a single Claude Code skill named `repo-docs`: a house standard for Markdown repository documentation (README structure, `docs/` organisation, section vocabulary, freshness verification). There is no application code. The product is `SKILL.md` plus the reference material and templates it points to.
+This repository is the source of a single Claude Code skill named `repo-docs`: a house standard for repository documentation (three layers, a fixed chapter catalog, page patterns, README vocabulary, freshness verification) plus `scripts/check-docs`, the checker the skill and CI share. The product is `SKILL.md`, the references and templates it points to, and that script.
 
 The repository name `claude-docs-skills` is distinct from the skill name `repo-docs`. The skill name is the install-path identifier (`~/.claude/skills/repo-docs/`), appears in `install.sh`, the README and the evals, and must not change to match the repository name.
 
 ## Structure
 
-- `SKILL.md`: entry point with the six-step workflow and the section vocabulary
-- `references/`: depth for each step, loaded on demand (`readme.md`, `docs-folder.md`, `code-examples.md`, `freshness.md`, `style.md`)
+- `SKILL.md`: the model on one screen (layers, catalog, tiers, modes), the Write steps and the README vocabulary
+- `references/`: loaded on demand. Model: `layers.md`, `catalog.md`, `patterns.md`, `readme.md`, `contributing.md`, `style.md`, `freshness.md`. Modes: `migrate.md`, `sync.md`, `concepts.md`
+- `scripts/check-docs`: Python 3 checker without dependencies; its rules mirror `catalog.md`, `layers.md` and `contributing.md`
 - `assets/.markdownlint-cli2.jsonc`: house lint config, also run against this repository
-- `assets/templates/`: starter READMEs per archetype (cli, library, macos-app, typo3-extension) and `docs-page.md`
-- `evals/<case-name>/`: 7 eval cases with `prompt.md` and graders, some with `case.yaml` and `scaffold.sh`
-- `install.sh`: copies `SKILL.md`, `references/` and `assets/` into `~/.claude/skills/repo-docs/`. It refuses to overwrite an existing install unless passed `-f`, which removes the old directory first
+- `assets/templates/`: READMEs per archetype, `pages/` per page pattern, `contributing/`, `concept.md`, `pull_request_template.md`
+- `assets/ci/docs.yml`: reusable workflow meant for `konradmichalik/reusable-github-actions`
+- `evals/<case-name>/`: 10 eval cases with `prompt.md` and graders, some with `case.yaml` and `scaffold.sh`
+- `install.sh`: copies `SKILL.md`, `references/`, `assets/` and `scripts/` into `~/.claude/skills/repo-docs/`. It refuses to overwrite an existing install unless passed `-f`, which removes the old directory first
 - `CONTRIBUTING.md`: contribution rules
 
 ## Development commands
@@ -38,16 +40,20 @@ Rules are behavioural guidance for an agent, so change them like tested code: pi
 ## Code style and linting
 
 ```bash
+python3 -m py_compile scripts/check-docs
+scripts/check-docs path/to/a/real/repository --warn-only
 npx markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" --config assets/.markdownlint-cli2.jsonc
 ```
 
 Run it before every pull request. There is no other linter.
 
 - Keep `SKILL.md` scannable: numbered steps, with each step's detail in its matching `references/*.md` file
-- The archetype and tier model (`SKILL.md`, Step 1) is the branching logic everything hangs off. An unmatched archetype falls back to the library template with a hand-written installation section instead of gaining a new archetype. Keep templates and `references/docs-folder.md` consistent with this model
+- The chapter catalog (`SKILL.md`, `references/catalog.md`) is closed, like the section vocabulary. Changing a chapter name means updating `CHAPTERS` in `scripts/check-docs`, the templates under `assets/templates/pages/` and every eval that names chapters
+- Archetypes only pick the README template. An unmatched archetype falls back to the library template with a hand-written installation section instead of gaining a new archetype
+- A rule that `scripts/check-docs` enforces is changed in the script and in its reference file together. Test the script against a real repository before and after
 - The section vocabulary (glyph table in `SKILL.md`) is a closed set. Adding or repurposing a glyph means updating every template in `assets/templates/`
 - The skeleton in `references/readme.md` fixes section order. Templates must match it, including which sections form the archetype-specific middle
-- Write mode (Steps 1 to 5) and Review mode (Step 1, then 5 and 6, report findings and change nothing) are separate. Keep the Review mode prohibition unconditional, without exceptions for changes that seem safe
+- Write mode (Steps 1 to 5) and Review mode (Step 1, then 5 and 6, report findings and change nothing) are separate. Keep the Review mode prohibition unconditional, without exceptions for changes that seem safe. Migrate and Sync report first and write only after approval
 
 ## Git workflow
 

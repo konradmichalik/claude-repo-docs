@@ -2,12 +2,16 @@
 
 ## Getting set up
 
-There is nothing to build. The skill is Markdown, and the only tooling is the
-linter it ships:
+There is nothing to build. The skill is Markdown plus one Python script without
+dependencies. Lint both:
 
 ```bash
 npx markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" --config assets/.markdownlint-cli2.jsonc
+python3 -m py_compile scripts/check-docs
 ```
+
+Changes to `scripts/check-docs` are tested against at least one real repository
+that follows the standard and one that does not, before and after.
 
 Run it before opening a pull request. The repository is linted by its own house
 config, and a change that breaks it will be caught.
@@ -27,13 +31,16 @@ working. "It reads better" is not a reason to add one.
 
 ## What has to stay consistent
 
-Two things are cross-referenced in several files at once, and changing one
+Three things are cross-referenced in several files at once, and changing one
 copy is the most common way to break this repository:
 
 - The **section vocabulary** in `SKILL.md` is a closed set. Adding or
   repurposing a glyph means updating every template in `assets/templates/`.
 - The **skeleton** in `references/readme.md` fixes section order. Templates must
   match it, including which sections count as the archetype-specific middle.
+- The **chapter catalog** in `references/catalog.md` is closed too, and
+  `scripts/check-docs` enforces it. A chapter change touches the script, the
+  page templates and the evals.
 
 ## The skill's name
 
