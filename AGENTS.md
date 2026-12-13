@@ -4,7 +4,7 @@
 
 This repository is the source of a single Claude Code skill named `repo-docs`: a house standard for Markdown repository documentation (README structure, `docs/` organisation, section vocabulary, freshness verification). There is no application code. The product is `SKILL.md` plus the reference material and templates it points to.
 
-The repository name `claude-docs-skills` is distinct from the skill name `repo-docs`. The skill name is the install-path identifier (`~/.claude/skills/repo-docs/`), appears in `install.sh`, the README and the evals, and must not change to match the repository name.
+The repository is named `claude-repo-docs` after the skill it holds, `repo-docs`. The skill name is the install-path identifier (`~/.claude/skills/repo-docs/`), appears in `install.sh`, the README and the evals, and must not change.
 
 ## Structure
 

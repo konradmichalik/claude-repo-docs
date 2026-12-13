@@ -34,8 +34,8 @@ pass ordered by what a wrong answer costs the reader.
 ### Script
 
 ```bash
-git clone git@github.com:konradmichalik/claude-docs-skills.git
-cd claude-docs-skills
+git clone git@github.com:konradmichalik/claude-repo-docs.git
+cd claude-repo-docs
 ./install.sh        # installs to ~/.claude/skills/repo-docs/
 ./install.sh -f     # force overwrite an existing installation
 ```

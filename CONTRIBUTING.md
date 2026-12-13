@@ -38,10 +38,9 @@ copy is the most common way to break this repository:
 ## The skill's name
 
 `repo-docs` is the install-path identifier (`~/.claude/skills/repo-docs/`) and it
-appears in `install.sh`, the README and the eval suite. It stays as it is, and it
-stays distinct from the repository name `claude-docs-skills`, which follows the
-sibling repositories (`claude-code-toolkit`, `claude-issue-tracker`,
-`claude-writing-skills`) rather than describing the one skill it holds.
+appears in `install.sh`, the README and the eval suite. It stays as it is, and the
+repository carries the same name with the `claude-` prefix of its sibling
+repositories: `claude-repo-docs`.
 
 That also settles the overlap question. A toolkit that already has its own
 README skill should drop it rather than run both, because two closed section
