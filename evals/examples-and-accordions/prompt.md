@@ -1,6 +1,6 @@
 ---
 name: Examples and accordions on a long options page
-tags: [examples, accordions, docs-folder]
+tags: [examples, accordions, patterns]
 runs: 3
 ---
 

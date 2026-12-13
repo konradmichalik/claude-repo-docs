@@ -1,6 +1,6 @@
 ---
-name: Tier B split of an overflowing CLI README
-tags: [tier, cli, docs-folder]
+name: Tier M split of an overflowing CLI README
+tags: [tier, cli, catalog]
 runs: 3
 ---
 

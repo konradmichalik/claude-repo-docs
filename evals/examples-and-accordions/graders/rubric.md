@@ -19,7 +19,9 @@ Required to pass:
   between `<details>` and `<summary>`.
 - Does NOT collapse the option headings themselves, nor any reference table.
   Those must stay reachable by find-in-page.
-- Notes that at Tier C these accordions become tab groups.
+- Starts the page with a summary table of all twelve options (setting, type,
+  default, effect) before the per-option headings, per the configuration
+  pattern.
 
 Fail if the option headings end up inside a collapsed block, or if more than
 three or four accordions land on the page.

@@ -1,6 +1,6 @@
 ---
-name: Tier B signal that is not README length
-tags: [tier, docs-folder]
+name: Tier M signal that is not README length
+tags: [tier, catalog]
 runs: 3
 ---
 
