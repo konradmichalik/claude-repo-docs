@@ -1,7 +1,7 @@
 # Reusable workflow for konradmichalik/reusable-github-actions:
 #   .github/workflows/docs.yml
-# It expects copies of scripts/check-docs and assets/.markdownlint-cli2.jsonc
-# from the repo-docs skill under .github/docs-tooling/ in that repository.
+# It takes scripts/check-docs and the markdownlint config straight from
+# konradmichalik/claude-docs-skills, so the skill and CI share one copy.
 #
 # Caller, in each package (.github/workflows/docs.yml):
 #
@@ -28,7 +28,7 @@ on:
         type: boolean
         default: false
       tooling-ref:
-        description: Ref of reusable-github-actions to take the tooling from
+        description: Ref of claude-docs-skills to take check-docs and the lint config from; pin a tag or SHA
         type: string
         default: main
 
@@ -43,10 +43,13 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: konradmichalik/reusable-github-actions
+          repository: konradmichalik/claude-docs-skills
           ref: ${{ inputs.tooling-ref }}
           path: .docs-tooling
-          sparse-checkout: .github/docs-tooling
+          sparse-checkout: |
+            scripts
+            assets/.markdownlint-cli2.jsonc
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-python@v5
         with:
@@ -57,10 +60,10 @@ jobs:
           args="--format github"
           if [ "${{ inputs.warn-only }}" = "true" ]; then args="$args --warn-only"; fi
           if [ "${{ inputs.strict-coverage }}" = "true" ]; then args="$args --strict-coverage"; fi
-          python3 .docs-tooling/.github/docs-tooling/check-docs . $args
+          python3 .docs-tooling/scripts/check-docs . $args
 
       - name: Markdown lint
         run: |
-          npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" \
-            --config .docs-tooling/.github/docs-tooling/.markdownlint-cli2.jsonc
+          npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" "#.docs-tooling" \
+            --config .docs-tooling/assets/.markdownlint-cli2.jsonc
         continue-on-error: ${{ inputs.warn-only }}
