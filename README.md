@@ -77,8 +77,10 @@ WARNING Configuration/Services.yaml:1  console command 'file-sync:fetch' has no 
 README vocabulary. The files in `references/` hold the detail for each step and
 mode and are read on demand. `assets/templates/` has starting points for
 READMEs, every page pattern, `CONTRIBUTING.md`, concepts and the pull request
-template. `assets/ci/docs.yml` is the reusable workflow that runs the checker
-and markdownlint in CI.
+template. In CI the checker and markdownlint run through the `docs.yml`
+workflow in
+[`reusable-github-actions`](https://github.com/konradmichalik/reusable-github-actions),
+which takes both from this repository at a pinned commit.
 
 ## 🧑‍💻 Contributing
 
