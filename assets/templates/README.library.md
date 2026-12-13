@@ -1,5 +1,5 @@
 <!--
-Template: PHP library (Tier A/B)
+Template: PHP library (tier S/M)
 Replace {owner}, {repo}, {vendor}/{package}, {Package Name}.
 Delete sections that do not apply — do not leave empty headings.
 -->
@@ -21,8 +21,8 @@ heading — this paragraph must not be skippable.}
 - **{Capability}**: {one line, what it does for the reader}
 - **{Capability}**: {…}
 
-<!-- Tier B: link each bold lead-in into docs/, e.g.
-- [**{Capability}**](docs/{page}.md): {one line}
+<!-- Tier M/L: link each bold lead-in into its chapter, e.g.
+- [**{Capability}**](docs/{chapter}.md): {one line}
 -->
 
 ## 🔥 Installation
@@ -68,17 +68,17 @@ renders the fenced block as literal text.
 ## ⚡ Usage
 
 <!--
-Tier A only. At Tier B this section moves to docs/usage.md and the
+Tier S only. At tier M/L this section moves to docs/usage.md and the
 📚 Documentation table below replaces it.
 -->
 
 ## 📚 Documentation
 
-<!-- Tier B/C only. Delete at Tier A. -->
+<!-- Tier M/L only. Delete at tier S. -->
 
-| Topic | What's inside |
+| Chapter | What's inside |
 |-------|---------------|
-| [{Page}](docs/{page}.md) | {What the reader will find — not a restated title} |
+| [{Chapter}](docs/{chapter}.md) | {What the reader will find — not a restated title} |
 
 ## 🧑‍💻 Contributing
 

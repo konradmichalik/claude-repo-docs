@@ -1,5 +1,5 @@
 <!--
-Template: macOS app (Tier A)
+Template: macOS app (tier S)
 Apps carry no Quick start — the screenshot and Configuration do that work.
 The screenshot is a required element, not decoration: keep it current.
 -->

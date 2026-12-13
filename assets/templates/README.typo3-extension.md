@@ -1,5 +1,5 @@
 <!--
-Template: TYPO3 extension (Tier A/B)
+Template: TYPO3 extension (tier S/M)
 Replace {owner}, {repo}, {vendor}/{package}, {extension_key}.
 Prefer manifest-derived badges over hand-written version strings — a static
 "TYPO3 13.4 | 14.3" badge is drift waiting to happen.
@@ -83,14 +83,14 @@ Never collapsed.}
 ## 📚 Documentation
 
 <!--
-Tier B/C only.
+Tier M/L only.
 If the extension ships Documentation/ for docs.typo3.org, link there instead
 and do not maintain docs/ in parallel — two trees will diverge.
 -->
 
-| Topic | What's inside |
+| Chapter | What's inside |
 |-------|---------------|
-| [{Page}](docs/{page}.md) | {What the reader will find} |
+| [{Chapter}](docs/{chapter}.md) | {What the reader will find} |
 
 ## 🧑‍💻 Contributing
 

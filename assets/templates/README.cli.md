@@ -1,6 +1,6 @@
 <!--
-Template: CLI tool (Tier A/B)
-The most common Tier B violation is a CLI README that documents every flag.
+Template: CLI tool (tier S/M)
+The most common tier-M miss is a CLI README that documents every flag.
 Command reference, output schemas and exit codes belong in docs/ once they
 exceed one table.
 -->
@@ -58,32 +58,18 @@ that produced them visible above.
 </details>
 
 <!--
-Tier B: keep the command list here as an overview and move per-command
-reference — every flag, output shape, exit code — to docs/, one page per
-command group. Then replace the detail below with the 📚 Documentation table.
--->
-
-## 🏗️ Architecture
-
-<!--
-Keep this section above 📚 Documentation (references/readme.md). Only if a
-contributor benefits. Delete for tools where the layout is obvious.
-
-```
-bin/{tool}            # entry point
-src/
-├── {module}.js       # {responsibility}
-└── {module}.js       # {responsibility}
-```
+Tier M/L: keep the command list here as an overview and move the per-command
+reference (every flag, output shape, exit code) to docs/reference.md, one H2
+per command. Then replace the detail below with the 📚 Documentation table.
 -->
 
 ## 📚 Documentation
 
-<!-- Tier B/C only. Delete at Tier A. -->
+<!-- Tier M/L only. Delete at tier S. -->
 
-| Topic | What's inside |
+| Chapter | What's inside |
 |-------|---------------|
-| [{Page}](docs/{page}.md) | {What the reader will find} |
+| [{Chapter}](docs/{chapter}.md) | {What the reader will find} |
 
 ## 🧑‍💻 Contributing
 
