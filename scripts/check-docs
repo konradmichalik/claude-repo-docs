@@ -224,8 +224,13 @@ class Checker:
             nested = self.docs / chapter
             if nested.is_dir():
                 for sub in nested.iterdir():
-                    if sub.is_dir() and sub.name != "images":
-                        self.error(sub, "chapters nest at most two levels deep")
+                    if not sub.is_dir() or sub.name == "images":
+                        continue
+                    if not (nested / f"{sub.name}.md").is_file():
+                        self.error(sub, f"'{sub.name}/' needs docs/{chapter}/{sub.name}.md as its overview")
+                    for deeper in sub.iterdir():
+                        if deeper.is_dir() and deeper.name != "images":
+                            self.error(deeper, "docs nest at most three levels deep")
 
     def check_names(self) -> None:
         for path in self.user_pages() + self.development_pages():
@@ -251,6 +256,12 @@ class Checker:
                 for sub in sorted(directory.glob("*.md")):
                     if sub.resolve() not in listed:
                         self.error(sub, f"subpage is not listed in docs/{chapter}.md")
+                for third in sorted(p for p in directory.iterdir() if p.is_dir() and (directory / f"{p.name}.md").is_file()):
+                    overview = directory / f"{third.name}.md"
+                    listed_third = self.link_targets(overview)
+                    for sub in sorted(third.glob("*.md")):
+                        if sub.resolve() not in listed_third:
+                            self.error(sub, f"page is not listed in docs/{chapter}/{third.name}.md")
         contributing = self.root / "CONTRIBUTING.md"
         dev_pages = self.development_pages()
         if dev_pages:
@@ -296,6 +307,10 @@ class Checker:
             if directory.is_dir():
                 for page in directory.glob("*.md"):
                     expectations.append((page, self.docs / f"{chapter}.md"))
+                for third in directory.iterdir():
+                    if third.is_dir() and (directory / f"{third.name}.md").is_file():
+                        for page in third.glob("*.md"):
+                            expectations.append((page, directory / f"{third.name}.md"))
         for page in self.development_pages():
             expectations.append((page, self.root / "CONTRIBUTING.md"))
         for page, parent in expectations:
