@@ -58,7 +58,26 @@ working while the chapter grows.
 
 Subpages are named after what they document (`attributes.md`, `commands.md`,
 `site-settings.md`, `v1-to-v2.md`), never `advanced.md`, `misc.md` or
-`part-2.md`. Two levels are the maximum.
+`part-2.md`. Two levels are the rule.
+
+### A third level
+
+A subpage that passes about 150 lines itself follows the same growth rule as a
+chapter: it keeps its file as an overview and gains a directory of the same
+name. Three levels are the maximum.
+
+```text
+docs/reference.md                      chapter overview: one row per subpage
+docs/reference/attributes.md           subpage and overview of its own pages
+docs/reference/attributes/endpoints.md
+docs/reference/attributes/parameters.md
+```
+
+The subpage is never replaced by `attributes/README.md`, for the same reason as
+a chapter. Its pages are listed in it, carry a breadcrumb linking it on line 1,
+and are also listed in the chapter file. Do not add the level to avoid a long
+file name: a flat `attributes-endpoints.md` next to `commands.md` is fine until
+the group passes 150 lines.
 
 A page between 40 and 150 lines is the target. Under 40, ask whether it belongs
 in its neighbour.

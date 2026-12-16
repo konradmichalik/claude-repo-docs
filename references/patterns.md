@@ -126,8 +126,9 @@ vendor/bin/typo3 routing:debug --unprotected
 An overview table of all attributes with anchor links first, then one H2 per
 attribute: signature, parameter table, minimal example, a "See also" link to
 the task that uses it. Past roughly twelve attributes, split into subpages by
-group (connection, HTTP verbs, parameters, resilience, caching) with the
-overview table in the chapter file.
+group (connection, HTTP verbs, parameters, resilience, caching). The subpage
+`reference/attributes.md` keeps the overview table and the group pages go into
+`reference/attributes/`, see the third level in `catalog.md`.
 
 ````markdown
 | Attribute | Target | Purpose |
