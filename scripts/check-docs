@@ -5,7 +5,7 @@ Structural rules are errors, judgement calls are warnings. The same script runs
 inside the skill and in CI, so there is one source for every rule it checks.
 
 Usage:
-    check-docs [PATH] [--warn-only] [--strict-coverage] [--format text|github]
+    check-docs [PATH] [--profile package|project] [--warn-only] [--strict-coverage] [--format text|github]
 
 Exit codes: 0 no errors (or --warn-only), 1 errors found, 2 usage error.
 """
@@ -20,8 +20,45 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
-CHAPTERS = ["usage", "configuration", "reference", "extending", "migration", "background"]
-SPECIAL_DIRS = {"development", "images", ".concepts", ".vitepress", "public", "node_modules"}
+
+@dataclass(frozen=True)
+class Profile:
+    chapters: tuple[str, ...]
+    special_dirs: frozenset[str]
+    flat_chapters: frozenset[str]  # a directory of pages listed in docs/README.md, without an overview file
+    development_layer: bool  # docs/development/ belongs to CONTRIBUTING.md, not to the docs index
+    export_ignore: bool
+    contributing_skeleton: bool
+    attribute_coverage: bool
+    setting_coverage: bool
+    source_globs: tuple[str, ...]
+
+
+PROFILES = {
+    "package": Profile(
+        chapters=("usage", "configuration", "reference", "extending", "migration", "background"),
+        special_dirs=frozenset({"development", "images", ".concepts", ".vitepress", "public", "node_modules"}),
+        flat_chapters=frozenset(),
+        development_layer=True,
+        export_ignore=True,
+        contributing_skeleton=True,
+        attribute_coverage=True,
+        setting_coverage=True,
+        source_globs=("Classes", "src"),
+    ),
+    "project": Profile(
+        chapters=("overview", "glossary", "areas", "integrations", "operations", "development"),
+        special_dirs=frozenset({"images", ".concepts", ".vitepress", "public", "node_modules"}),
+        flat_chapters=frozenset({"areas"}),
+        development_layer=False,
+        export_ignore=False,
+        contributing_skeleton=False,
+        attribute_coverage=False,
+        setting_coverage=False,
+        source_globs=("Classes", "src", "packages/*/Classes", "packages/*/src"),
+    ),
+}
+
 CONCEPTS = ".concepts"
 
 PAGE_MAX_LINES = 150
@@ -56,10 +93,11 @@ class Finding:
 
 
 class Checker:
-    def __init__(self, root: Path, strict_coverage: bool) -> None:
+    def __init__(self, root: Path, strict_coverage: bool, profile: Profile = PROFILES["package"]) -> None:
         self.root = root
         self.docs = root / "docs"
         self.strict_coverage = strict_coverage
+        self.profile = profile
         self.findings: list[Finding] = []
         self._headings: dict[Path, list[str]] = {}
 
@@ -176,14 +214,22 @@ class Checker:
         pages = []
         for path in sorted(self.docs.rglob("*.md")):
             parts = path.relative_to(self.docs).parts
-            if parts[0] in SPECIAL_DIRS:
+            if parts[0] in self.profile.special_dirs:
                 continue
             pages.append(path)
         return pages
 
     def development_pages(self) -> list[Path]:
         directory = self.docs / "development"
-        return sorted(directory.rglob("*.md")) if directory.is_dir() else []
+        if not self.profile.development_layer or not directory.is_dir():
+            return []
+        return sorted(directory.rglob("*.md"))
+
+    def chapter_parent(self, chapter: str) -> Path:
+        """The page a chapter's subpages are listed in and link back to."""
+        if chapter in self.profile.flat_chapters:
+            return self.docs / "README.md"
+        return self.docs / f"{chapter}.md"
 
     def linted_files(self) -> list[Path]:
         files = [p for p in (self.root / "README.md", self.root / "CONTRIBUTING.md") if p.is_file()]
@@ -197,9 +243,11 @@ class Checker:
         self.check_index()
         self.check_breadcrumbs()
         self.check_links()
-        self.check_export_ignore()
+        if self.profile.export_ignore:
+            self.check_export_ignore()
         self.check_lengths()
-        self.check_contributing()
+        if self.profile.contributing_skeleton:
+            self.check_contributing()
         self.check_coverage()
 
     def check_layout(self) -> None:
@@ -208,23 +256,27 @@ class Checker:
             self.warn(legacy, "Documentation/ is not a docs.typo3.org manual (no Index.rst or Index.md) and renders nowhere; move it to docs/")
         if not self.docs.is_dir():
             return
-        allowed_files = {"README.md"} | {f"{c}.md" for c in CHAPTERS}
+        chapters = self.profile.chapters
+        allowed_files = {"README.md"} | {f"{c}.md" for c in chapters if c not in self.profile.flat_chapters}
         for entry in sorted(self.docs.iterdir()):
             name = entry.name
             if entry.is_dir():
-                if name in SPECIAL_DIRS:
+                if name in self.profile.special_dirs:
                     continue
-                if name not in CHAPTERS:
-                    self.error(entry, f"directory '{name}' is not a catalog chapter ({', '.join(CHAPTERS)})")
-                elif not (self.docs / f"{name}.md").is_file():
+                if name not in chapters:
+                    self.error(entry, f"directory '{name}' is not a catalog chapter ({', '.join(chapters)})")
+                elif name not in self.profile.flat_chapters and not (self.docs / f"{name}.md").is_file():
                     self.error(entry, f"chapter directory '{name}/' needs docs/{name}.md as its overview")
             elif entry.suffix == ".md" and name not in allowed_files:
-                self.error(entry, f"'{name}' is not a catalog chapter; move its content into one of: {', '.join(CHAPTERS)}")
-        for chapter in CHAPTERS:
+                self.error(entry, f"'{name}' is not a catalog chapter; move its content into one of: {', '.join(chapters)}")
+        for chapter in chapters:
             nested = self.docs / chapter
             if nested.is_dir():
                 for sub in nested.iterdir():
                     if not sub.is_dir() or sub.name == "images":
+                        continue
+                    if chapter in self.profile.flat_chapters:
+                        self.error(sub, f"'{chapter}/' has no third level; split the page into more {chapter} instead")
                         continue
                     if not (nested / f"{sub.name}.md").is_file():
                         self.error(sub, f"'{sub.name}/' needs docs/{chapter}/{sub.name}.md as its overview")
@@ -246,16 +298,19 @@ class Checker:
             self.error(self.docs, "docs/ has pages but no docs/README.md index")
             return
         linked = self.link_targets(index)
-        for chapter in CHAPTERS:
+        for chapter in self.profile.chapters:
             page = self.docs / f"{chapter}.md"
             if page.is_file() and page.resolve() not in linked:
                 self.error(page, "chapter is not listed in docs/README.md")
             directory = self.docs / chapter
-            if directory.is_dir() and page.is_file():
-                listed = self.link_targets(page)
+            parent = self.chapter_parent(chapter)
+            if directory.is_dir() and parent.is_file():
+                listed = self.link_targets(parent)
                 for sub in sorted(directory.glob("*.md")):
                     if sub.resolve() not in listed:
-                        self.error(sub, f"subpage is not listed in docs/{chapter}.md")
+                        self.error(sub, f"subpage is not listed in {self.rel(parent)}")
+                if chapter in self.profile.flat_chapters:
+                    continue
                 for third in sorted(p for p in directory.iterdir() if p.is_dir() and (directory / f"{p.name}.md").is_file()):
                     overview = directory / f"{third.name}.md"
                     listed_third = self.link_targets(overview)
@@ -302,13 +357,13 @@ class Checker:
 
     def check_breadcrumbs(self) -> None:
         expectations = []
-        for chapter in CHAPTERS:
+        for chapter in self.profile.chapters:
             directory = self.docs / chapter
             if directory.is_dir():
                 for page in directory.glob("*.md"):
-                    expectations.append((page, self.docs / f"{chapter}.md"))
+                    expectations.append((page, self.chapter_parent(chapter)))
                 for third in directory.iterdir():
-                    if third.is_dir() and (directory / f"{third.name}.md").is_file():
+                    if chapter not in self.profile.flat_chapters and third.is_dir() and (directory / f"{third.name}.md").is_file():
                         for page in third.glob("*.md"):
                             expectations.append((page, directory / f"{third.name}.md"))
         for page in self.development_pages():
@@ -407,18 +462,19 @@ class Checker:
             self.warn(path, message)
 
     def php_sources(self) -> list[Path]:
-        files = []
-        for base in ("Classes", "src"):
-            directory = self.root / base
-            if directory.is_dir():
-                files.extend(directory.rglob("*.php"))
+        files = set()
+        for pattern in self.profile.source_globs:
+            for directory in self.root.glob(pattern):
+                if directory.is_dir():
+                    files.update(directory.rglob("*.php"))
         return sorted(files)
 
     def check_coverage(self) -> None:
         text, heads = self.documentation_text()
         if not text:
             return
-        for base in ("Classes/Attribute", "src/Attribute"):
+        attribute_bases = ("Classes/Attribute", "src/Attribute") if self.profile.attribute_coverage else ()
+        for base in attribute_bases:
             directory = self.root / base
             if not directory.is_dir():
                 continue
@@ -444,7 +500,7 @@ class Checker:
             if name not in heads:
                 self.coverage(origin, f"console command '{name}' has no heading in the usage documentation")
         template = self.root / "ext_conf_template.txt"
-        if template.is_file():
+        if self.profile.setting_coverage and template.is_file():
             for number, line in enumerate(self.read(template), 1):
                 match = re.match(r"^\s*([A-Za-z0-9_.]+)\s*=", line)
                 if not match:
@@ -457,6 +513,7 @@ class Checker:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("path", nargs="?", default=".")
+    parser.add_argument("--profile", choices=sorted(PROFILES), default="package", help="package (default) or project catalog and rules")
     parser.add_argument("--warn-only", action="store_true", help="report errors but exit 0 (migration phase)")
     parser.add_argument("--strict-coverage", action="store_true", help="treat missing attribute, command and setting entries as errors")
     parser.add_argument("--format", choices=("text", "github"), default="text")
@@ -467,7 +524,7 @@ def main() -> int:
         print(f"not a directory: {root}", file=sys.stderr)
         return 2
 
-    checker = Checker(root, args.strict_coverage)
+    checker = Checker(root, args.strict_coverage, PROFILES[args.profile])
     checker.run()
 
     findings = sorted(checker.findings, key=lambda f: (f.level != "error", f.path, f.line))

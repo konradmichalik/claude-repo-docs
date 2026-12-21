@@ -23,7 +23,10 @@ that the skill and CI share.
   Sync (which pages a diff makes wrong), Concept (start and close a concept)
 - **`scripts/check-docs`**: structure, internal links and anchors, breadcrumbs,
   concept links, `export-ignore`, lengths, `CONTRIBUTING.md` order, and coverage
-  of attributes, commands and settings, as text or GitHub annotations
+  of attributes, commands and settings, as text or GitHub annotations.
+  `--profile project` checks the project catalog instead (`overview`,
+  `glossary`, `areas`, `integrations`, `operations`, `development`), for the
+  coming `project-docs` skill
 
 ## 🔥 Installation
 
