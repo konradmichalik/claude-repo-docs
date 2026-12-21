@@ -2,6 +2,7 @@
 name: Tier M signal that is not README length
 tags: [tier, catalog]
 runs: 3
+allowed_tools: [Read, Glob, Grep]
 ---
 
 I'm about to write the first README for `queue-inspector`, a new library. It

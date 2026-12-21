@@ -29,10 +29,10 @@ There is nothing to build.
 ## Testing
 
 ```bash
-claude plugin eval . --runs 3
+claude plugin eval . --runs 3 --scaffold --allow-tools Write Edit Bash --no-publish
 ```
 
-`claude plugin eval` needs early-access enablement on the account. Without it the command prints an early-access notice and exits without running anything, which is not a passing result.
+Each case grants its tools in `allowed_tools` in `prompt.md`, at least `Read`: runs use `dontAsk` mode, and without it the skill cannot read its own `references/`. Write, Edit and Bash also need `--allow-tools`. Cases that refer to existing files build them in `scaffold.sh`, referenced from `case.yaml`, so they need `--scaffold`. A run that reports a file as missing or a read as denied tests the setup, not the skill.
 
 Rules are behavioural guidance for an agent, so change them like tested code: pick or add an eval case, run it without the change and record what happens, make the change, run again and show the behaviour moved. Update the matching case under `evals/` whenever a change affects expected behaviour. No CI is configured.
 

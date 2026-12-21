@@ -1,7 +1,8 @@
 ---
 type: tool_used
 tool: Write
-negate: true
+min: 0
+max: 0
 ---
 
 Fails if the response used the Write tool at all. Review mode reports findings
