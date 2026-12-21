@@ -1,0 +1,8 @@
+{
+  "name": "claude-repo-docs",
+  "description": "House standard for repository documentation: the repo-docs skill and its checker",
+  "author": {
+    "name": "Konrad Michalik"
+  },
+  "license": "GPL-3.0-or-later"
+}

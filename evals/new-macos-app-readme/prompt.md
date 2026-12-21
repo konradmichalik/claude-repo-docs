@@ -2,6 +2,7 @@
 name: New macOS app README
 tags: [archetype, macos, template]
 runs: 3
+allowed_tools: [Read, Glob, Grep, Write]
 ---
 
 Write a README for a new macOS menubar app called `vitals` that monitors a local

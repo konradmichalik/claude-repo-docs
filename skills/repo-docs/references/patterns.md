@@ -128,7 +128,7 @@ attribute: signature, parameter table, minimal example, a "See also" link to
 the task that uses it. Past roughly twelve attributes, split into subpages by
 group (connection, HTTP verbs, parameters, resilience, caching). The subpage
 `reference/attributes.md` keeps the overview table and the group pages go into
-`reference/attributes/`, see the third level in `catalog.md`.
+`reference/attributes/`, see the third level in `shared/references/growth.md`.
 
 ````markdown
 | Attribute | Target | Purpose |

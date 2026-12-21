@@ -34,11 +34,11 @@ working. "It reads better" is not a reason to add one.
 Three things are cross-referenced in several files at once, and changing one
 copy is the most common way to break this repository:
 
-- The **section vocabulary** in `SKILL.md` is a closed set. Adding or
-  repurposing a glyph means updating every template in `assets/templates/`.
-- The **skeleton** in `references/readme.md` fixes section order. Templates must
+- The **section vocabulary** in `skills/repo-docs/SKILL.md` is a closed set. Adding or
+  repurposing a glyph means updating every template in `skills/repo-docs/assets/templates/`.
+- The **skeleton** in `skills/repo-docs/references/readme.md` fixes section order. Templates must
   match it, including which sections count as the archetype-specific middle.
-- The **chapter catalog** in `references/catalog.md` is closed too, and
+- The **chapter catalog** in `skills/repo-docs/references/catalog.md` is closed too, and
   `scripts/check-docs` enforces it. A chapter change touches the script, the
   page templates and the evals.
 

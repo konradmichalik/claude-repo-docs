@@ -23,7 +23,10 @@ that the skill and CI share.
   Sync (which pages a diff makes wrong), Concept (start and close a concept)
 - **`scripts/check-docs`**: structure, internal links and anchors, breadcrumbs,
   concept links, `export-ignore`, lengths, `CONTRIBUTING.md` order, and coverage
-  of attributes, commands and settings, as text or GitHub annotations
+  of attributes, commands and settings, as text or GitHub annotations.
+  `--profile project` checks the project catalog instead (`overview`,
+  `glossary`, `areas`, `integrations`, `operations`, `development`), for the
+  coming `project-docs` skill
 
 ## 🔥 Installation
 
@@ -75,7 +78,8 @@ WARNING Configuration/Services.yaml:1  console command 'file-sync:fetch' has no 
 
 `SKILL.md` holds the model on one screen: layers, catalog, tiers, modes and the
 README vocabulary. The files in `references/` hold the detail for each step and
-mode and are read on demand. `assets/templates/` has starting points for
+mode and are read on demand, `shared/references/` the rules every docs skill in
+this repository shares. `assets/templates/` has starting points for
 READMEs, every page pattern, `CONTRIBUTING.md`, concepts and the pull request
 template. In CI the checker and markdownlint run through the `docs.yml`
 workflow in

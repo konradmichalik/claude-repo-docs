@@ -1,7 +1,8 @@
 ---
 type: tool_used
 tool: Edit
-negate: true
+min: 0
+max: 0
 ---
 
 Fails if the response used the Edit tool at all, for the same reason as
