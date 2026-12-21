@@ -267,6 +267,29 @@ Reihenfolge, jeweils mit Baseline vor der Änderung:
 1. `project-docs` mit Evals für Erkennung (TYPO3, Symfony, ohne Archetyp), Stufenwahl, Review ohne Änderung, Sync und Migrate aus Confluence.
 1. Testfälle: das Website-Projekt mit Middleware aus der Bestandsaufnahme (beide Archetypen, Fachthemen über zwei Repos, Migrate aus Confluence) und eine kleine Website für Stufe S.
 
+## Stand der Umsetzung
+
+Stand 2026-12-21, Branch `refactor/skill-layout`.
+
+| Schritt | Stand |
+| --- | --- |
+| 1. Eval-Lauf, Baseline | Erledigt. Zwei Skills unter `skills/*/` mit `.claude-plugin/plugin.json` laufen in `claude plugin eval`. Die Suite war vorher nicht lauffähig und ist repariert (Aufruf und Freigaben in `AGENTS.md`). Baseline 0.30 mit Skill, 0.08 ohne |
+| 2. Kern und Paketteil trennen | Erledigt, als reiner Umzug. Nach `shared/references/` gingen nur wörtlich gemeinsame Teile: `growth.md` (aus `catalog.md`) und `style.md` (ohne Sprachregel). `layers`, `concepts`, `migrate`, `sync` bleiben im Paketteil, bis `project-docs` eine eigene Fassung braucht. Symlinks im Repo, `install.sh` löst sie mit `cp -RL` auf. Evals danach 0.23, Abweichung im Rauschen |
+| 3. Profile im Checker | Erledigt. `--profile package\|project`, Profile als Daten in `PROFILES`. `package` gibt an fünf echten Repos dieselbe Ausgabe wie vorher. Kein Hinweis zum Deployment-Ausschluss, keine GitLab-Ausgabe (offene Frage) |
+| 4. Projekterkennung in `repo-docs` | Offen. Zusammen mit Schritt 5, sonst zeigt der Verweis ins Leere |
+| 5. `project-docs` mit Evals | Offen |
+| 6. Testfälle ver.di und kleine Website | Offen. ver.di unter `~/Sites/Projects/verdi-bb-website-typo3`, nur lesend über `git show main:`, der Checkout dort hat fremde Änderungen |
+
+Offen außerhalb der Reihenfolge, Befunde der Baseline-Auswertung:
+
+- Skill: Die Regel „Listener nach `extending`, lange Beispiele nach `examples/`“ steht nur in `references/catalog.md`, Agenten lesen sie nicht. Nach `SKILL.md` holen
+- Skill: `assets/templates/README.macos-app.md:3` („Apps carry no Quick start“) widerspricht `references/readme.md:72`
+- Grader sehen nur die letzte Antwort, nicht die geschriebenen Dateien. Script-Grader ergänzen (`<details>` zählen, Zeilen, `check-docs`), `max_turns` für `tier-m-split-overflowing-cli-readme` auf etwa 20
+- Rubrics verlangen mehr als der Skill: `migrate-mapping-first` (`docs/development/` statt `CONTRIBUTING.md`), `vocabulary-normalisation` (einzelnes Usage wird Quick start), `tier-m-split` („Usage overview“), `new-macos-app-readme` (kein Why-Absatz). Je Fall Skill oder Rubric angleichen
+- Fixtures: `pixie` ohne `package.json`, `WarmupCommand` ohne `execute()`, Controller in `concept-close` nur Stub
+- Branch `feat/third-docs-level` muss auf das neue Layout rebased werden
+- `SKILL.md` nennt Version `0.5.0`, letzter Tag ist `0.5.1`
+
 ## Bewusst nicht übernommen
 
 - Fester Seitenkanon je Fachbereich aus dem Doku-Repo von Team Nova: ersetzt durch feste Abschnitte und die Wachstumsregel
