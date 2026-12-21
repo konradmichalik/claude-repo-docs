@@ -16,7 +16,7 @@ The repository is named `claude-repo-docs` after the skill it holds, `repo-docs`
 - `scripts/check-docs`: Python 3 checker without dependencies; its rules mirror `catalog.md`, `layers.md` and `contributing.md`. `--profile package` (default) and `--profile project` select a `Profile` record in `PROFILES`: chapters, special directories and which checks run are data, not branches in the checks
 - `assets/.markdownlint-cli2.jsonc`: house lint config, also run against this repository
 - `skills/repo-docs/{shared,scripts,assets/.markdownlint-cli2.jsonc}`: symlinks to the root copies, so a skill reads every path relative to its own directory. `scripts/check-docs` and the lint config stay at the root because the CI workflow calls them by path
-- `evals/<case-name>/`: 10 eval cases with `prompt.md` and graders, some with `case.yaml` and `scaffold.sh`
+- `evals/<case-name>/`: 11 eval cases with `prompt.md` and graders, some with `case.yaml` and `scaffold.sh`
 - `install.sh`: copies each `skills/<name>/` into `~/.claude/skills/<name>/` with `cp -RL`, so the install holds real files instead of symlinks. It refuses to overwrite an existing install unless passed `-f`, which removes the old directory first
 - `CONTRIBUTING.md`: contribution rules
 
