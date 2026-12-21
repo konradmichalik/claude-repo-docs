@@ -25,8 +25,8 @@ that the skill and CI share.
   concept links, `export-ignore`, lengths, `CONTRIBUTING.md` order, and coverage
   of attributes, commands and settings, as text or GitHub annotations.
   `--profile project` checks the project catalog instead (`overview`,
-  `glossary`, `areas`, `integrations`, `operations`, `development`), for the
-  coming `project-docs` skill
+  `glossary`, `areas`, `integrations`, `operations`, `development`), for
+  application and website repositories
 
 ## 🔥 Installation
 
