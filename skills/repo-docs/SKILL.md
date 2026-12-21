@@ -137,8 +137,9 @@ Read `references/readme.md`. The essentials:
 
 ## Step 3: Write `docs/` pages (tier M and L)
 
-Read `references/catalog.md` for names, growth and navigation, and
-`references/patterns.md` for the page shapes. The essentials:
+Read `references/catalog.md` for the chapters, `shared/references/growth.md`
+for names, growth and navigation, and `references/patterns.md` for the page
+shapes. The essentials:
 
 - Only the seven chapter names at the top of `docs/`, plus `README.md`,
   `images/`, `development/` and `.concepts/`. Everything lowercase-kebab.
@@ -176,4 +177,5 @@ glyph, always.
 ## Style
 
 English for everything committed to a repository. No marketing words. State
-limitations plainly. Details: `references/style.md`.
+limitations plainly. Details: `references/style.md` (language) and
+`shared/references/style.md`.

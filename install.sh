@@ -2,13 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_DIR="${HOME}/.claude/skills/repo-docs"
+SKILLS_TARGET="${HOME}/.claude/skills"
 FORCE=false
 
 usage() {
     echo "Usage: $(basename "$0") [-f]"
     echo ""
-    echo "Install the repo-docs skill to ~/.claude/skills/repo-docs/"
+    echo "Install every skill under skills/ to ~/.claude/skills/<name>/"
     echo ""
     echo "Options:"
     echo "  -f    Force overwrite an existing installation"
@@ -23,32 +23,33 @@ while getopts "fh" opt; do
     esac
 done
 
-echo "repo-docs Skill Installer"
-echo "=========================="
-echo ""
-echo "Source:  $SCRIPT_DIR"
-echo "Target:  $TARGET_DIR"
-echo ""
+install_skill() {
+    local source_dir="$1"
+    local name
+    name="$(basename "$source_dir")"
+    local target_dir="${SKILLS_TARGET}/${name}"
 
-if [ -d "$TARGET_DIR" ]; then
-    if [ "$FORCE" = false ]; then
-        echo "Already installed at $TARGET_DIR (use -f to overwrite)"
-        exit 1
+    if [ -d "$target_dir" ]; then
+        if [ "$FORCE" = false ]; then
+            echo "Already installed at $target_dir (use -f to overwrite)"
+            return 1
+        fi
+        rm -rf "$target_dir"
     fi
-    rm -rf "$TARGET_DIR"
-fi
 
-mkdir -p "$TARGET_DIR"
-cp "$SCRIPT_DIR/SKILL.md" "$TARGET_DIR/"
-cp -R "$SCRIPT_DIR/references" "$TARGET_DIR/"
-cp -R "$SCRIPT_DIR/assets" "$TARGET_DIR/"
-cp -R "$SCRIPT_DIR/scripts" "$TARGET_DIR/"
-chmod +x "$TARGET_DIR/scripts/check-docs"
+    mkdir -p "$SKILLS_TARGET"
+    # -L resolves the shared/ and scripts/ symlinks, so the install holds real files
+    cp -RL "$source_dir" "$target_dir"
+    chmod +x "$target_dir/scripts/check-docs"
 
-echo "Installed:"
-echo "  SKILL.md"
-echo "  references/ ($(find "$SCRIPT_DIR/references" -type f | wc -l | tr -d ' ') files)"
-echo "  assets/ ($(find "$SCRIPT_DIR/assets" -type f | wc -l | tr -d ' ') files)"
-echo "  scripts/check-docs"
+    echo "Installed $name to $target_dir ($(find "$target_dir" -type f | wc -l | tr -d ' ') files)"
+}
+
+status=0
+for skill_dir in "$SCRIPT_DIR"/skills/*/; do
+    install_skill "${skill_dir%/}" || status=1
+done
+
 echo ""
-echo "Restart Claude Code, or start a new session, to pick up the skill."
+echo "Restart Claude Code, or start a new session, to pick up the skills."
+exit "$status"

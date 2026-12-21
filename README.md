@@ -75,7 +75,8 @@ WARNING Configuration/Services.yaml:1  console command 'file-sync:fetch' has no 
 
 `SKILL.md` holds the model on one screen: layers, catalog, tiers, modes and the
 README vocabulary. The files in `references/` hold the detail for each step and
-mode and are read on demand. `assets/templates/` has starting points for
+mode and are read on demand, `shared/references/` the rules every docs skill in
+this repository shares. `assets/templates/` has starting points for
 READMEs, every page pattern, `CONTRIBUTING.md`, concepts and the pull request
 template. In CI the checker and markdownlint run through the `docs.yml`
 workflow in

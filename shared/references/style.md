@@ -1,9 +1,7 @@
 # Writing style
 
-## Language
-
-English for everything committed to a repository, whatever language the work
-was discussed in. Concepts in `docs/.concepts/` are the exception: any language.
+Shared by every docs skill in this repository. Language rules are in the skill's
+own `references/style.md`.
 
 ## Scannable first
 
