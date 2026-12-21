@@ -1,4 +1,4 @@
-# Zweiter Skill: project-docs
+# Projekt-Profil für repo-docs
 
 Status: draft
 
@@ -19,12 +19,12 @@ Die Featureseiten im Website-Space zeigen den Kern des Problems: Sie tragen Hinw
 
 | # | Frage | Entscheidung |
 | --- | --- | --- |
-| E-1 | Ein Skill oder zwei | Zwei Skills, `repo-docs` und `project-docs`, mit gemeinsamem Kern |
+| E-1 | Ein Skill oder zwei | Ein Skill: `repo-docs` deckt Pakete und Projekte über Profile ab (`package`, `project`). Revidiert am 2026-12-21, vorher zwei Skills. Wo unten `project-docs` steht, ist das Projekt-Profil von `repo-docs` gemeint |
 | E-2 | Sprache | Inhalt Deutsch, Datei- und Ordnernamen Englisch |
 | E-3 | Umfang erste Version | Nur das Repository. Confluence folgt als eigener Schritt. Migrate darf Confluence lesend als Quelle nutzen |
-| E-4 | Gemeinsamer Kern | Ein Repo, `skills/repo-docs/` und `skills/project-docs/`, dazu `shared/`. `install.sh` kopiert `shared/` in beide Installationen, keine Symlinks. `check-docs` bekommt `--profile package\|project` statt einer Kopie. Skill-Name `repo-docs` und Repo-Name bleiben. Randbedingungen siehe [Umbau](#umbau) |
+| E-4 | Gemeinsamer Kern | Durch E-1 überholt: kein `skills/project-docs/`, Projektregeln kommen in die References von `repo-docs`. Ursprünglich: Ein Repo, `skills/repo-docs/` und `skills/project-docs/`, dazu `shared/`. `install.sh` kopiert `shared/` in beide Installationen, keine Symlinks. `check-docs` bekommt `--profile package\|project` statt einer Kopie. Skill-Name `repo-docs` und Repo-Name bleiben. Randbedingungen siehe [Umbau](#umbau) |
 | E-5 | Ordner für Fachbereiche | `areas/`. `features/` kollidiert mit den Feature-Seiten „in Arbeit“ aus dem A-Team-Ablauf |
-| E-6 | Erkennung Projekt | Am Framework und an der Struktur, nicht an `type`, siehe [Erkennung](#erkennung). Bei einem Paket verweist `project-docs` auf `repo-docs` und umgekehrt |
+| E-6 | Erkennung Projekt | Am Framework und an der Struktur, nicht an `type`, siehe [Erkennung](#erkennung). Die Erkennung wählt das Profil |
 | E-7 | README-Überschriften | Deutsch, etablierte Begriffe (Installation, Deployment) bleiben. Geschlossene Projekt-Vokabel, Glyphen siehe V-1 |
 | E-8 | CI-Check „Code geändert, Doku nicht“ | Optionaler Job in `gitlab-ci-templates`, `allow_failure: true`. Auslöser sind nur die Pfade aus der Sync-Tabelle, nicht jede Codeänderung. Ausweg per Zeile `Docs: keine Änderung` in der MR-Beschreibung, weil eine Commit-Zeile beim Squash-Merge verloren geht. Einführung erst, wenn der Skill steht |
 
@@ -178,7 +178,7 @@ Fachbegriffe der Domäne gehören hinein, Informatik-Jargon wird übersetzt („
 | `symfony/framework-bundle` und `src/Kernel.php`, Typ nicht `library` oder `symfony-bundle` | Symfony-Projekt |
 | Kein Framework erkannt, aber `deploy.php`, `.ddev/` oder Deploy-Jobs in `.gitlab-ci.yml` | Projekt ohne Archetyp (zum Beispiel WordPress): Modell ohne framework-spezifische Aktualitätsprüfungen |
 
-`repo-docs` muss im selben Zug angepasst werden: Heute erkennt es jede Symfony-App am Verzeichnis `bin/` als CLI-Tool (`SKILL.md`, Step 1). Ein Projekt-Signal geht dort vor und verweist auf `project-docs`. Die `description` beider Skills braucht getrennte Trigger. Heute löst jede Erwähnung von README oder `docs/` immer `repo-docs` aus.
+`repo-docs` muss im selben Zug angepasst werden: Heute erkennt es jede Symfony-App am Verzeichnis `bin/` als CLI-Tool (`SKILL.md`, Step 1). Ein Projekt-Signal geht dort vor und wählt das Projekt-Profil. Die `description` nennt Projekte mit, damit der Skill auch bei Website- und Anwendungsdoku auslöst.
 
 ### Aktualität
 
@@ -264,7 +264,7 @@ Reihenfolge, jeweils mit Baseline vor der Änderung:
 1. Referenzen in Kern und Paketteil trennen, als reiner Umzug. `repo-docs` verhält sich unverändert, die Evals bleiben grün.
 1. Profile im Checker, getestet gegen ein echtes Paket (keine Änderung) und ein echtes Projekt.
 1. In `repo-docs` die Projekterkennung und die `description` anpassen, mit Eval.
-1. `project-docs` mit Evals für Erkennung (TYPO3, Symfony, ohne Archetyp), Stufenwahl, Review ohne Änderung, Sync und Migrate aus Confluence.
+1. Projekt-Profil in `repo-docs` mit Evals für Erkennung (TYPO3, Symfony, ohne Archetyp), Stufenwahl, Review ohne Änderung, Sync und Migrate aus Confluence.
 1. Testfälle: das Website-Projekt mit Middleware aus der Bestandsaufnahme (beide Archetypen, Fachthemen über zwei Repos, Migrate aus Confluence) und eine kleine Website für Stufe S.
 
 ## Stand der Umsetzung
@@ -276,9 +276,9 @@ Stand 2026-12-21, Branch `refactor/skill-layout`.
 | 1. Eval-Lauf, Baseline | Erledigt. Zwei Skills unter `skills/*/` mit `.claude-plugin/plugin.json` laufen in `claude plugin eval`. Die Suite war vorher nicht lauffähig und ist repariert (Aufruf und Freigaben in `AGENTS.md`). Baseline 0.30 mit Skill, 0.08 ohne |
 | 2. Kern und Paketteil trennen | Erledigt, als reiner Umzug. Nach `shared/references/` gingen nur wörtlich gemeinsame Teile: `growth.md` (aus `catalog.md`) und `style.md` (ohne Sprachregel). `layers`, `concepts`, `migrate`, `sync` bleiben im Paketteil, bis `project-docs` eine eigene Fassung braucht. Symlinks im Repo, `install.sh` löst sie mit `cp -RL` auf. Evals danach 0.23, Abweichung im Rauschen |
 | 3. Profile im Checker | Erledigt. `--profile package\|project`, Profile als Daten in `PROFILES`. `package` gibt an fünf echten Repos dieselbe Ausgabe wie vorher. Die dritte Ebene aus `main` (fc96567) gilt in beiden Profilen, außer für `areas/` (V-2). Kein Hinweis zum Deployment-Ausschluss, keine GitLab-Ausgabe (offene Frage) |
-| 4. Projekterkennung in `repo-docs` | Offen. Zusammen mit Schritt 5, sonst zeigt der Verweis ins Leere |
-| 5. `project-docs` mit Evals | Offen |
-| 6. Testfälle ver.di und kleine Website | Offen. ver.di unter `~/Sites/Projects/verdi-bb-website-typo3`, nur lesend über `git show main:`, der Checkout dort hat fremde Änderungen |
+| 4. Projekterkennung in `repo-docs` | Offen. Zusammen mit Schritt 5 |
+| 5. Projekt-Profil in `repo-docs` mit Evals | Offen |
+| 6. Testfälle Website mit Middleware und kleine Website | Offen. Kundenprojekte nur lokal und lesend, nie als Fixture ins Repo |
 
 Offen außerhalb der Reihenfolge, Befunde der Baseline-Auswertung:
 
@@ -327,10 +327,10 @@ Empfehlungen für den Confluence-Schritt, noch nicht entschieden:
 | Vorlagen | Als Confluence-Templates, weil PM und SysAdmin die Seiten ohne Claude pflegen. Der Skill befüllt und prüft sie |
 | Pflichtseiten | Immer: Projekt-Steckbrief, ein Anwendungs-Steckbrief je Anwendung, Releasemanagement. Bei eigenem Server: Hosting. Wenn vorhanden: Drittsysteme, Systemlandschaft. Bei SLA oder Wartungsvertrag: Betrieb und Störungen |
 | Feature-Seiten „in Arbeit“ | Nicht Teil des Standards, sie gehören zum Ticket-Ablauf eines Teams. Nur als passende Ergänzung erwähnen |
-| Fachthemen-Seiten | Entschieden nach ver.di (VERDIKUNDE-163): Ein umgesetztes Fachthema bekommt eine eigene Unterseite, wenn es den Steckbrief sprengen würde, also mehr als ein paar Zeilen braucht oder eigene Abläufe, Konfiguration und Risiken hat. Beispiele: Seminarbuchung, Consent und Tracking, Zugriffsschutz und Sicherheit. Liegt unter der Anwendung, oder unter der Startseite, wenn es mehrere Anwendungen umspannt. Der Steckbrief behält eine Zeile mit Link. Fertig dokumentierte Features sind keine Feature-Seiten „in Arbeit“ |
+| Fachthemen-Seiten | Entschieden: Ein umgesetztes Fachthema bekommt eine eigene Unterseite, wenn es den Steckbrief sprengen würde, also mehr als ein paar Zeilen braucht oder eigene Abläufe, Konfiguration und Risiken hat. Beispiele: Buchungsstrecke, Consent und Tracking, Zugriffsschutz und Sicherheit. Liegt unter der Anwendung, oder unter der Startseite, wenn es mehrere Anwendungen umspannt. Der Steckbrief behält eine Zeile mit Link. Fertig dokumentierte Features sind keine Feature-Seiten „in Arbeit“ |
 | Zugangsdaten | Nie als Wert in Confluence, auch nicht in „Drittsysteme“. Nur der Link auf den Passwort-Manager |
 
-Veröffentlichen über die Atlassian-Anbindung, Erfahrung aus ver.di:
+Veröffentlichen über die Atlassian-Anbindung, Erfahrung aus einem Kundenprojekt:
 
 - Scheitert ein Update mit „Failed to reconcile the content update with the collaborative editing service“, hängt ein alter Entwurf der gemeinsamen Bearbeitung an der Seite. Nicht blind wiederholen. Die Person verwirft den Entwurf oder speichert die Seite einmal im Editor, danach die Seite neu lesen und mit dem neuen `snapshotToken` veröffentlichen
 - Eine im Editor gespeicherte Version ist über die API teils erst nach einer Weile sichtbar. Vor dem nächsten Versuch prüfen, ob die API die neue Versionsnummer meldet
