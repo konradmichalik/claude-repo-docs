@@ -289,6 +289,21 @@ Offen außerhalb der Reihenfolge, Befunde der Baseline-Auswertung:
 - Fixtures: `pixie` ohne `package.json`, `WarmupCommand` ohne `execute()`, Controller in `concept-close` nur Stub
 - `SKILL.md` nennt Version `0.5.0`, letzter Tag ist `0.5.1`
 
+Anforderungen aus dem Review der ver.di-Repos mit `repo-docs` (2026-12-21, Website `main` 28afd18f, Middleware `origin/main` 5d55eb8), offen für Schritt 4 und 5:
+
+- Erkennung: Projekt vor Paket prüfen. Heute hält `repo-docs` die Website für eine PHP-Bibliothek (kein `type` in `composer.json`) und die Middleware für ein CLI-Tool (`core/bin/`). Apps in Unterordnern (`core/`) finden, dort auch `composer.lock` für Versionen lesen
+- Aktualität: eigener Status „nicht prüfbar“ für Angaben aus GitLab-Schedules, Host-Konfiguration, systemd und gesperrten `.env`-Dateien. Den Rest prüfen statt raten
+- Aktualität: Standards von DDEV-Commands (`.ddev/commands/*`) prüfen. Bei ver.di zieht `ddev sync` ohne Argument Prod, die Doku sagt Stage
+- Aktualität: Job-Namen und `rules` aus CI-Includes prüfen (manuell oder automatisch, Rollback-Jobs, Image-Tags)
+- Aktualität: Env-Variablen aus `getenv()` und `%env()%` sammeln, auch ohne `.env.dist`, und gegen die Env-Tabelle in `operations` halten
+- Aktualität: bei Befehlen lokal (`ddev …`) und Server (`docker exec …`) unterscheiden. Ein lokaler Befehl in einem Server-Runbook ist ein Befund
+- Aktualität: Pfade und Klassennamen in READMEs lokaler Pakete (`packages/*/README.md`) mitprüfen
+- Migrate: eine Sammelseite wie `architecture.md` in `overview`, `areas/*`, `integrations` und `development` aufteilen
+- Begründungen: Platz für dauerhaft gültige Entscheidungen (zur Bereichsseite oder `development`) getrennt von datierten Ständen (`Status: snapshot`)
+- Checker: Command-Abdeckung auch erfüllt, wenn eine Überschrift den Befehl im Text unter sich nennt, nicht nur im Titel (falsche Warnung bei der Website)
+- Checker: Sprachendungen wie `.de.md` erlauben oder ausdrücklich ablehnen
+- Vokabel: 🚀 ist im Paket Quick start, im Projekt Deployment. Vor den Vorlagen entscheiden
+
 ## Bewusst nicht übernommen
 
 - Fester Seitenkanon je Fachbereich aus dem Doku-Repo von Team Nova: ersetzt durch feste Abschnitte und die Wachstumsregel
